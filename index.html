@@ -4,10 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>大字桌布產生器 | TypoWall Studio</title>
-  <!-- 精選藝術宋體、明朝體、文楷、書法與高對比海報英文字型（不含思源黑體） -->
+  <!-- 原生支援完整台灣繁體中文的古典明朝、仿宋、宋體、文楷，以及高對比海報英文字型（不含思源黑體） -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Hina+Mincho&family=Kaisei+Decol:wght@500;700&family=Klee+One:wght@600&family=LXGW+WenKai+TC:wght@400;700&family=Montserrat:wght@800;900&family=Oswald:wght@600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Shippori+Mincho:wght@600;800&family=Yuji+Syuku&family=Zen+Old+Mincho:wght@600;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cactus+Classical+Serif&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=LXGW+WenKai+TC:wght@400;700&family=Montserrat:wght@800;900&family=Noto+Serif+TC:wght@400;600;700;900&family=Oswald:wght@600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/earlyaccess/cwtexming.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/earlyaccess/cwtexfangsong.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/earlyaccess/cwtexkai.css" rel="stylesheet" />
   <style>
     :root {
       --bg-app: #0d0e11;
@@ -38,7 +41,6 @@
       overflow: hidden;
     }
 
-    /* 主架構 */
     .app-shell {
       display: flex;
       height: 100dvh;
@@ -46,7 +48,6 @@
       overflow: hidden;
     }
 
-    /* 通用按鈕與輸入框 */
     .btn {
       border: 1px solid var(--border);
       background: var(--bg-card);
@@ -268,7 +269,6 @@
       flex-shrink: 0;
     }
 
-    /* 關鍵修復：使用 display: block 與 min-height: 0 確保內部卡片永遠不被壓縮，捲軸可順暢滑到底 */
     .panel-scroll {
       flex: 1;
       min-height: 0;
@@ -288,7 +288,6 @@
       border-radius: 3px;
     }
 
-    /* 卡片與折疊區塊 */
     .static-card,
     details.panel-section {
       display: block;
@@ -755,7 +754,7 @@
                   <label for="inputText">輸入桌布文字（按 Enter 換行）</label>
                   <button class="btn btn-sm" id="btnClearText" style="padding:3px 7px; font-size:11px;">清空</button>
                 </div>
-                <textarea id="inputText" placeholder="在此自由輸入中文或英文短句..."></textarea>
+                <textarea id="inputText" placeholder="在此自由輸入繁體中文或英文短句..."></textarea>
               </div>
 
               <div class="field-group">
@@ -768,7 +767,7 @@
               </div>
 
               <div class="helper-hint">
-                提示：可直接在中間畫布上按住文字自由拖曳位置，靠近畫面中心線時會自動磁吸對齊；右側面板可切換自動排版、宋體字型、紙質噪點與輸出解析度。
+                提示：可直接在中間畫布上按住文字自由拖曳位置，靠近畫面中心線時會自動磁吸對齊；右側面板可切換自動排版、台灣繁體宋體字型、紙質噪點與輸出解析度。
               </div>
             </div>
           </div>
@@ -816,19 +815,18 @@
 
           <!-- 2. 藝術字型與排版微調 -->
           <details class="panel-section" id="sec-font" open>
-            <summary>2. 藝術字型與排版微調</summary>
+            <summary>2. 繁體藝術字型與排版微調</summary>
             <div class="section-body">
               <div class="field-group">
-                <label for="fontSelect">選擇字型（精選宋體 / 藝術字 / 海報英文字）</label>
+                <label for="fontSelect">選擇字型（完整支援台灣繁體字庫）</label>
                 <select id="fontSelect">
-                  <optgroup label="中文藝術宋體 / 明朝 / 楷書">
-                    <option value="'Shippori Mincho', serif">筑紫風明朝（優雅高對比宋體）</option>
-                    <option value="'Zen Old Mincho', serif">禪意古明朝（古典文學宋體）</option>
-                    <option value="'Kaisei Decol', serif">解星水滴宋體（藝術裝飾筆觸）</option>
-                    <option value="'Hina Mincho', serif">雛明朝（溫潤手感藝術宋體）</option>
-                    <option value="'LXGW WenKai TC', serif">霞鶩文楷（清麗文藝楷宋）</option>
-                    <option value="'Yuji Syuku', serif">佑字書法（豪放毛筆手寫）</option>
-                    <option value="'Klee One', cursive">克利硬筆（日系教科書手寫）</option>
+                  <optgroup label="繁體藝術宋體 / 明朝 / 仿宋 / 文楷">
+                    <option value="'Cactus Classical Serif', 'Noto Serif TC', serif">仙人掌古典明朝（台灣雕版藝術宋體）</option>
+                    <option value="'cwTeXFangSong', 'Noto Serif TC', serif">cwTeX 仿宋體（瘦勁詩意書卷體）</option>
+                    <option value="'cwTeXMing', 'Noto Serif TC', serif">cwTeX 明體（經典繁體書版明體）</option>
+                    <option value="'Noto Serif TC', serif">思源宋體（完整繁體・支援極粗字重）</option>
+                    <option value="'LXGW WenKai TC', 'Noto Serif TC', serif">霞鶩文楷 TC（清麗文藝楷宋）</option>
+                    <option value="'cwTeXKai', 'Noto Serif TC', serif">cwTeX 楷體（傳統毛筆書法韻味）</option>
                   </optgroup>
                   <optgroup label="英文高衝擊無襯線 / 編輯襯線">
                     <option value="'Anton', sans-serif">Anton（極粗緊湊海報無襯線）</option>
@@ -851,12 +849,22 @@
                 </div>
               </div>
 
-              <div class="field-group">
-                <label>對齊方式</label>
-                <div class="seg-group" id="alignSeg">
-                  <button class="seg-btn" data-align="left">靠左對齊</button>
-                  <button class="seg-btn active" data-align="center">置中對齊</button>
-                  <button class="seg-btn" data-align="right">靠右對齊</button>
+              <div class="two-col">
+                <div class="field-group">
+                  <label>對齊方式</label>
+                  <div class="seg-group" id="alignSeg">
+                    <button class="seg-btn" data-align="left">靠左</button>
+                    <button class="seg-btn active" data-align="center">置中</button>
+                    <button class="seg-btn" data-align="right">靠右</button>
+                  </div>
+                </div>
+                <div class="field-group">
+                  <label>字體粗細（字重）</label>
+                  <div class="seg-group" id="weightSeg">
+                    <button class="seg-btn" data-weight="400">標準</button>
+                    <button class="seg-btn active" data-weight="700">中粗</button>
+                    <button class="seg-btn" data-weight="900">特粗</button>
+                  </div>
                 </div>
               </div>
 
@@ -1111,6 +1119,7 @@
               text: "FOLLOW\nYOUR\nPLAN,\nNOT\nYOUR\nMOOD.",
               layout: "lockscreen-stack",
               font: "'Montserrat', sans-serif",
+              weight: "900",
               fontSize: 148,
               lineHeight: 0.88,
               letterSpacing: -3,
@@ -1139,6 +1148,7 @@
               text: "Keep going.",
               layout: "echo-outline",
               font: "'Playfair Display', serif",
+              weight: "700",
               fontSize: 152,
               lineHeight: 1.0,
               letterSpacing: -2,
@@ -1157,7 +1167,7 @@
           ]
         },
         {
-          name: "範例三：藝術宋體・和紙詩句",
+          name: "範例三：台灣古典明朝・繁體詩句",
           bgColor: "#141615",
           texture: "washi",
           grainIntensity: 42,
@@ -1166,10 +1176,11 @@
               id: 1,
               text: "心之所向，\n素履以往。",
               layout: "editorial-center",
-              font: "'Shippori Mincho', serif",
+              font: "'Cactus Classical Serif', 'Noto Serif TC', serif",
+              weight: "400",
               fontSize: 124,
-              lineHeight: 1.32,
-              letterSpacing: 8,
+              lineHeight: 1.35,
+              letterSpacing: 10,
               align: "center",
               textCase: "none",
               x: 50,
@@ -1185,7 +1196,7 @@
           ]
         },
         {
-          name: "範例四：東方直書・古明朝",
+          name: "範例四：東方直書・繁體仿宋",
           bgColor: "#F3EFE6",
           texture: "cotton",
           grainIntensity: 45,
@@ -1194,9 +1205,10 @@
               id: 1,
               text: "靜水流深\n滄笙踏歌",
               layout: "vertical-tategaki",
-              font: "'Zen Old Mincho', serif",
-              fontSize: 128,
-              lineHeight: 1.45,
+              font: "'cwTeXFangSong', 'Noto Serif TC', serif",
+              weight: "400",
+              fontSize: 132,
+              lineHeight: 1.48,
               letterSpacing: 14,
               align: "center",
               textCase: "none",
@@ -1261,6 +1273,7 @@
         fontFileInput: document.getElementById("fontFileInput"),
         customFontOptGroup: document.getElementById("customFontOptGroup"),
         alignSeg: document.getElementById("alignSeg"),
+        weightSeg: document.getElementById("weightSeg"),
         caseSeg: document.getElementById("caseSeg"),
         rangeFontSize: document.getElementById("rangeFontSize"),
         valFontSize: document.getElementById("valFontSize"),
@@ -1430,8 +1443,9 @@
         const fontSize = Math.round(block.fontSize * scaleFactor);
         const colStep = fontSize * block.lineHeight;
         const charStep = fontSize + block.letterSpacing * scaleFactor;
+        const weight = block.weight || "700";
 
-        ctx.font = `700 ${fontSize}px ${block.font}`;
+        ctx.font = `${weight} ${fontSize}px ${block.font}`;
         ctx.textBaseline = "middle";
         ctx.textAlign = "center";
 
@@ -1539,6 +1553,7 @@
         state.blocks.forEach(block => {
           const baseX = (block.x / 100) * W;
           const baseY = (block.y / 100) * H;
+          const weight = block.weight || "700";
 
           if (block.layout === "vertical-tategaki") {
             const box = drawVerticalBlock(block, baseX, baseY, scaleFactor);
@@ -1561,7 +1576,7 @@
           const targetPosterWidth = W * 0.78;
           const lineMetrics = lines.map(line => {
             let fSize = baseFontSize;
-            ctx.font = `800 ${fSize}px ${block.font}`;
+            ctx.font = `${weight} ${fSize}px ${block.font}`;
             const chars = Array.from(line);
             const rawW = chars.reduce((acc, ch) => acc + ctx.measureText(ch).width, 0) +
                          letterSpacing * Math.max(0, chars.length - 1);
@@ -1569,7 +1584,7 @@
             if (block.layout === "justified-poster" && rawW > 0 && line.trim().length > 0) {
               const ratio = targetPosterWidth / rawW;
               fSize = Math.min(baseFontSize * 2.4, Math.max(24 * scaleFactor, fSize * ratio));
-              ctx.font = `800 ${fSize}px ${block.font}`;
+              ctx.font = `${weight} ${fSize}px ${block.font}`;
             }
 
             const finalW = chars.reduce((acc, ch) => acc + ctx.measureText(ch).width, 0) +
@@ -1588,7 +1603,7 @@
             let curY = startTopY;
             lineMetrics.forEach((m, idx) => {
               curY += idx === 0 ? m.fSize * 0.85 : m.fSize * block.lineHeight;
-              ctx.font = `800 ${m.fSize}px ${block.font}`;
+              ctx.font = `${weight} ${m.fSize}px ${block.font}`;
               drawSpacedText(
                 m.line,
                 baseX + offsetX,
@@ -1720,6 +1735,10 @@
           btn.classList.toggle("active", btn.dataset.align === b.align);
         });
 
+        el.weightSeg.querySelectorAll(".seg-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.weight === String(b.weight || "700"));
+        });
+
         el.caseSeg.querySelectorAll(".seg-btn").forEach(btn => {
           btn.classList.toggle("active", btn.dataset.case === b.textCase);
         });
@@ -1770,6 +1789,15 @@
         el.valImgBlur.textContent = `${state.bgImageBlur} px`;
       }
 
+      async function loadFontAndRender(fontVal, weight = "700") {
+        render();
+        try {
+          const primaryFont = fontVal.split(",")[0].trim();
+          await document.fonts.load(`${weight} 64px ${primaryFont}`);
+          render();
+        } catch (_) {}
+      }
+
       function applyLayoutPreset(layoutKey) {
         const b = getActiveBlock();
         b.layout = layoutKey;
@@ -1805,14 +1833,14 @@
           b.x = 50;
           b.y = 54;
           b.lineHeight = 1.35;
-          b.letterSpacing = 6;
+          b.letterSpacing = 8;
           b.echoCount = 0;
           b.renderMode = "fill";
         } else if (layoutKey === "vertical-tategaki") {
           b.align = "center";
           b.x = 50;
           b.y = 54;
-          b.lineHeight = 1.45;
+          b.lineHeight = 1.48;
           b.letterSpacing = 12;
           b.echoCount = 0;
           b.renderMode = "fill";
@@ -1925,14 +1953,10 @@
         if (card) applyLayoutPreset(card.dataset.layout);
       });
 
-      el.fontSelect.addEventListener("change", async e => {
-        const fontVal = e.target.value;
-        getActiveBlock().font = fontVal;
-        render();
-        try {
-          await document.fonts.load(`700 48px ${fontVal}`);
-          render();
-        } catch (_) {}
+      el.fontSelect.addEventListener("change", e => {
+        const b = getActiveBlock();
+        b.font = e.target.value;
+        loadFontAndRender(b.font, b.weight);
       });
 
       el.fontFileInput.addEventListener("change", async e => {
@@ -1946,7 +1970,7 @@
           document.fonts.add(face);
 
           const opt = document.createElement("option");
-          opt.value = `'${cleanName}', serif`;
+          opt.value = `'${cleanName}', 'Noto Serif TC', serif`;
           opt.textContent = `${file.name}（本機匯入）`;
           el.customFontOptGroup.appendChild(opt);
 
@@ -1965,6 +1989,15 @@
         getActiveBlock().align = btn.dataset.align;
         syncUIFromState();
         render();
+      });
+
+      el.weightSeg.addEventListener("click", e => {
+        const btn = e.target.closest(".seg-btn");
+        if (!btn) return;
+        const b = getActiveBlock();
+        b.weight = btn.dataset.weight;
+        syncUIFromState();
+        loadFontAndRender(b.font, b.weight);
       });
 
       el.caseSeg.addEventListener("click", e => {
@@ -2115,12 +2148,13 @@
         const id = nextBlockId++;
         state.blocks.push({
           id,
-          text: "KEEP MOVING",
+          text: "自律即自由",
           layout: "free-canvas",
-          font: "'Shippori Mincho', serif",
-          fontSize: 54,
-          lineHeight: 1.1,
-          letterSpacing: 6,
+          font: "'Cactus Classical Serif', 'Noto Serif TC', serif",
+          weight: "400",
+          fontSize: 56,
+          lineHeight: 1.2,
+          letterSpacing: 8,
           align: "center",
           textCase: "none",
           x: 50,
@@ -2135,8 +2169,8 @@
         });
         state.activeBlockId = id;
         syncUIFromState();
-        render();
-        showToast("已新增文字圖層，可直接在畫布拖曳");
+        loadFontAndRender("'Cactus Classical Serif'", "400");
+        showToast("已新增繁體文字圖層，可直接在畫布拖曳");
       }
 
       el.btnAddBlock.addEventListener("click", addNewTextBlock);
@@ -2174,7 +2208,8 @@
         state.blocks = JSON.parse(JSON.stringify(preset.blocks));
         state.activeBlockId = state.blocks[0].id;
         syncUIFromState();
-        render();
+        const b = getActiveBlock();
+        loadFontAndRender(b.font, b.weight);
         showToast(`已切換：${preset.name}`);
       });
 
@@ -2196,7 +2231,6 @@
         }, "image/png");
       });
 
-      // 手機版抽屜收合與跳轉（預設收合）
       function setMobileDrawerExpanded(expanded) {
         el.bottomSheetsWrap.classList.toggle("expanded", expanded);
         el.btnToggleDrawer.textContent = expanded ? "收合 ▼" : "展開設定 ▲";
