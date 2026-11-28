@@ -1,0 +1,2135 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>大字桌布產生器 | TypoWall Studio</title>
+  <!-- 精選藝術宋體、明朝體、文楷、書法與高對比海報英文字型（不含思源黑體） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Hina+Mincho&family=Kaisei+Decol:wght@500;700&family=Klee+One:wght@600&family=LXGW+WenKai+TC:wght@400;700&family=Montserrat:wght@800;900&family=Oswald:wght@600;700&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Shippori+Mincho:wght@600;800&family=Yuji+Syuku&family=Zen+Old+Mincho:wght@600;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-app: #0d0e11;
+      --bg-panel: #16181d;
+      --bg-card: #1e2128;
+      --bg-input: #262a33;
+      --border: #2e333e;
+      --text-main: #f2f4f8;
+      --text-muted: #9aa1b2;
+      --accent: #e6dfd3;
+      --accent-text: #111215;
+      --highlight: #6ea8fe;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    /* 主架構：電腦左右分欄 / 手機上下分層 */
+    .app-shell {
+      display: flex;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+    }
+
+    /* 左側 / 上方預覽區 */
+    .stage-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background: radial-gradient(circle at center, #181a20 0%, #0b0c0e 100%);
+      position: relative;
+    }
+
+    .topbar {
+      height: 54px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      background: rgba(22, 24, 29, 0.85);
+      backdrop-filter: blur(12px);
+      z-index: 10;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .brand-badge {
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--bg-input);
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-input);
+      border-color: #434a59;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    .btn-primary:hover {
+      background: #ffffff;
+      border-color: #ffffff;
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 12px;
+    }
+
+    .btn.active {
+      border-color: var(--highlight);
+      background: rgba(110, 168, 254, 0.15);
+      color: #cfe2ff;
+    }
+
+    /* 畫布容器 */
+    .canvas-viewport {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      overflow: hidden;
+      position: relative;
+      touch-action: none;
+    }
+
+    .canvas-frame {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      overflow: hidden;
+      background: #000;
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    canvas#wallpaperCanvas {
+      display: block;
+      max-width: 100%;
+      max-height: calc(100dvh - 110px);
+      width: auto;
+      height: auto;
+      cursor: grab;
+      user-select: none;
+    }
+
+    canvas#wallpaperCanvas:active {
+      cursor: grabbing;
+    }
+
+    .stage-floating-bar {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(22, 24, 29, 0.88);
+      border: 1px solid var(--border);
+      padding: 5px 8px;
+      border-radius: 999px;
+      backdrop-filter: blur(10px);
+      z-index: 5;
+      max-width: 95%;
+      overflow-x: auto;
+    }
+
+    .stage-floating-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .res-pill {
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 0 8px;
+      white-space: nowrap;
+    }
+
+    /* 右側編輯面板（電腦版） */
+    .inspector {
+      width: 410px;
+      background: var(--bg-panel);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .mobile-drawer-header {
+      display: none;
+    }
+
+    .inspector-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .inspector-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .inspector-scroll::-webkit-scrollbar-thumb {
+      background: #323744;
+      border-radius: 3px;
+    }
+
+    /* 折疊區塊 */
+    details.panel-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    details.panel-section summary {
+      padding: 12px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    details.panel-section summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.panel-section summary::after {
+      content: "▾";
+      font-size: 12px;
+      color: var(--text-muted);
+      transition: transform 0.2s;
+    }
+
+    details.panel-section:not([open]) summary::after {
+      transform: rotate(-90deg);
+    }
+
+    .section-body {
+      padding: 12px 14px 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .val-tag {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+      background: var(--bg-input);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    textarea, input[type="text"], input[type="number"], select {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    textarea:focus, input:focus, select:focus {
+      border-color: var(--highlight);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 82px;
+      line-height: 1.45;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 5px;
+      background: var(--bg-input);
+      border-radius: 999px;
+    }
+
+    input[type="color"] {
+      width: 36px;
+      height: 30px;
+      padding: 2px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg-input);
+      cursor: pointer;
+    }
+
+    /* 網格選項 */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .preset-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text-main);
+      transition: all 0.15s;
+    }
+
+    .preset-card:hover {
+      border-color: #4b5364;
+    }
+
+    .preset-card.active {
+      border-color: var(--accent);
+      background: rgba(230, 223, 211, 0.12);
+    }
+
+    .preset-title {
+      font-size: 12px;
+      font-weight: 700;
+      display: block;
+    }
+
+    .preset-desc {
+      font-size: 10px;
+      color: var(--text-muted);
+      display: block;
+      margin-top: 2px;
+    }
+
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.12s;
+    }
+
+    .swatch:hover {
+      transform: scale(1.12);
+    }
+
+    .block-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .block-pill {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .block-pill.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .seg-group {
+      display: flex;
+      background: var(--bg-input);
+      border-radius: 8px;
+      padding: 2px;
+      border: 1px solid var(--border);
+    }
+
+    .seg-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      padding: 5px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    }
+
+    /* Toast 提示 */
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-12px);
+      background: rgba(30, 33, 40, 0.96);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 999;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ================= 手機版 RWD（預設不展開編輯項目） ================= */
+    @media (max-width: 899px) {
+      .app-shell {
+        flex-direction: column;
+      }
+
+      .stage-area {
+        flex: 1;
+        min-height: 0;
+      }
+
+      canvas#wallpaperCanvas {
+        max-height: calc(100dvh - 185px);
+      }
+
+      .stage-floating-bar {
+        bottom: 8px;
+      }
+
+      .inspector {
+        width: 100%;
+        height: auto;
+        max-height: 56px; /* 手機預設收合高度 */
+        border-left: none;
+        border-top: 1px solid var(--border);
+        transition: max-height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        z-index: 20;
+      }
+
+      .inspector.expanded {
+        max-height: 58dvh;
+      }
+
+      .mobile-drawer-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 55px;
+        padding: 0 12px;
+        gap: 6px;
+        background: var(--bg-panel);
+        flex-shrink: 0;
+      }
+
+      .mobile-tab-strip {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        overflow-x: auto;
+        flex: 1;
+      }
+
+      .mobile-tab-strip::-webkit-scrollbar {
+        display: none;
+      }
+
+      .m-tab {
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: var(--bg-card);
+        border: 1px solid var(--border);
+        color: var(--text-muted);
+        font-size: 12px;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+
+      .m-tab.active {
+        background: var(--accent);
+        color: var(--accent-text);
+        border-color: var(--accent);
+        font-weight: 700;
+      }
+
+      .inspector-scroll {
+        padding: 10px 12px 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 左側 / 上方：桌布預覽區 -->
+    <main class="stage-area">
+      <header class="topbar">
+        <div class="brand">
+          <span>TYPO WALL</span>
+          <span class="brand-badge" id="headerResBadge">iPhone 16 Pro</span>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-sm" id="btnSampleCycle" title="切換範例靈感">靈感範例</button>
+          <button class="btn btn-sm" id="btnSafeZone" title="顯示鎖屏時間安全區">鎖屏參考線</button>
+          <button class="btn btn-primary btn-sm" id="btnExport">匯出 PNG</button>
+        </div>
+      </header>
+
+      <div class="canvas-viewport" id="canvasViewport">
+        <div class="canvas-frame">
+          <canvas id="wallpaperCanvas"></canvas>
+        </div>
+
+        <div class="stage-floating-bar">
+          <span class="res-pill" id="liveDimLabel">1206 × 2622 px</span>
+          <button class="btn btn-sm" id="btnAddBlock">+ 新增文字</button>
+          <button class="btn btn-sm" id="btnCenterBlock">置中對齊</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- 右側 / 底部：控制面板（電腦展開、手機預設收合） -->
+    <aside class="inspector" id="inspectorDrawer">
+      <!-- 手機版收合控制列 -->
+      <div class="mobile-drawer-header">
+        <div class="mobile-tab-strip" id="mobileTabStrip">
+          <button class="m-tab" data-target="sec-text">文字/排版</button>
+          <button class="m-tab" data-target="sec-font">字型/微調</button>
+          <button class="m-tab" data-target="sec-style">色彩/疊影</button>
+          <button class="m-tab" data-target="sec-bg">背景/噪點</button>
+          <button class="m-tab" data-target="sec-device">裝置尺寸</button>
+        </div>
+        <button class="btn btn-sm" id="btnToggleDrawer">展開設定 ▲</button>
+      </div>
+
+      <div class="inspector-scroll" id="inspectorScroll">
+        <!-- 1. 文字內容與內建排版 -->
+        <details class="panel-section" id="sec-text" open>
+          <summary>1. 文字內容與自動排版</summary>
+          <div class="section-body">
+            <div class="field-group">
+              <div class="field-row">
+                <label>文字圖層（畫布可直接拖曳移動）</label>
+                <button class="btn btn-sm" id="btnDeleteBlock" style="color:#ff8585;">刪除此層</button>
+              </div>
+              <div class="block-tabs" id="blockTabs"></div>
+            </div>
+
+            <div class="field-group">
+              <label for="inputText">輸入內容（按 Enter 換行）</label>
+              <textarea id="inputText" placeholder="輸入想放在桌布上的文字..."></textarea>
+            </div>
+
+            <div class="field-group">
+              <label>一鍵自動排版模式</label>
+              <div class="preset-grid" id="layoutPresets">
+                <button class="preset-card active" data-layout="lockscreen-stack">
+                  <span class="preset-title">鎖屏避讓・緊湊大字</span>
+                  <span class="preset-desc">上方留白避開時鐘・負行距</span>
+                </button>
+                <button class="preset-card" data-layout="echo-outline">
+                  <span class="preset-title">居中實心＋空心疊影</span>
+                  <span class="preset-desc">經典雙層描邊重複堆疊</span>
+                </button>
+                <button class="preset-card" data-layout="justified-poster">
+                  <span class="preset-title">等寬海報・逐行撐滿</span>
+                  <span class="preset-desc">每行自動縮放成等寬字塊</span>
+                </button>
+                <button class="preset-card" data-layout="editorial-center">
+                  <span class="preset-title">雜誌留白・極簡置中</span>
+                  <span class="preset-desc">寬裕呼吸感・適合宋體短句</span>
+                </button>
+                <button class="preset-card" data-layout="vertical-tategaki">
+                  <span class="preset-title">直書詩行・東方直排</span>
+                  <span class="preset-desc">由右至左直向文藝排版</span>
+                </button>
+                <button class="preset-card" data-layout="free-canvas">
+                  <span class="preset-title">完全自由編輯</span>
+                  <span class="preset-desc">自由拖曳座標與獨立參數</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- 2. 字型選擇與排版微調 -->
+        <details class="panel-section" id="sec-font" open>
+          <summary>2. 藝術字型與排版微調</summary>
+          <div class="section-body">
+            <div class="field-group">
+              <label for="fontSelect">選擇字型（精選宋體 / 藝術字 / 海報英文字）</label>
+              <select id="fontSelect">
+                <optgroup label="中文藝術宋體 / 明朝 / 楷書">
+                  <option value="'Shippori Mincho', serif">筑紫風明朝（優雅高對比宋體）</option>
+                  <option value="'Zen Old Mincho', serif">禪意古明朝（古典文學宋體）</option>
+                  <option value="'Kaisei Decol', serif">解星水滴宋體（藝術裝飾筆觸）</option>
+                  <option value="'Hina Mincho', serif">雛明朝（溫潤手感藝術宋體）</option>
+                  <option value="'LXGW WenKai TC', serif">霞鶩文楷（清麗文藝楷宋）</option>
+                  <option value="'Yuji Syuku', serif">佑字書法（豪放毛筆手寫）</option>
+                  <option value="'Klee One', cursive">克利硬筆（日系教科書手寫）</option>
+                </optgroup>
+                <optgroup label="英文高衝擊無襯線 / 編輯襯線">
+                  <option value="'Anton', sans-serif">Anton（極粗緊湊海報無襯線）</option>
+                  <option value="'Montserrat', sans-serif">Montserrat Black（厚實幾何無襯線）</option>
+                  <option value="'Oswald', sans-serif">Oswald Bold（修長高聳無襯線）</option>
+                  <option value="'Playfair Display', serif">Playfair Display（高反差時尚襯線）</option>
+                  <option value="'Cormorant Garamond', serif">Cormorant Garamond（古典細膩襯線）</option>
+                </optgroup>
+                <optgroup label="自訂匯入字型" id="customFontOptGroup"></optgroup>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <div class="field-row">
+                <label>匯入本機字型檔（.ttf / .otf / .woff）</label>
+                <label class="btn btn-sm" style="cursor:pointer; color:var(--text-main);">
+                  選擇字型檔
+                  <input type="file" id="fontFileInput" accept=".ttf,.otf,.woff,.woff2" style="display:none;" />
+                </label>
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="field-group">
+                <label>對齊方式</label>
+                <div class="seg-group" id="alignSeg">
+                  <button class="seg-btn" data-align="left">靠左</button>
+                  <button class="seg-btn active" data-align="center">置中</button>
+                  <button class="seg-btn" data-align="right">靠右</button>
+                </div>
+              </div>
+              <div class="field-group">
+                <label>英文大小寫</label>
+                <div class="seg-group" id="caseSeg">
+                  <button class="seg-btn active" data-case="none">原樣</button>
+                  <button class="seg-btn" data-case="upper">全大寫</button>
+                  <button class="seg-btn" data-case="lower">全小寫</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-row">
+                <label>字級大小</label>
+                <span class="val-tag" id="valFontSize">130</span>
+              </div>
+              <input type="range" id="rangeFontSize" min="24" max="360" value="130" />
+            </div>
+
+            <div class="field-group">
+              <div class="field-row">
+                <label>行距倍率（支援負行距緊湊堆疊）</label>
+                <span class="val-tag" id="valLineHeight">0.92</span>
+              </div>
+              <input type="range" id="rangeLineHeight" min="0.65" max="2.20" step="0.02" value="0.92" />
+            </div>
+
+            <div class="field-group">
+              <div class="field-row">
+                <label>字距微調</label>
+                <span class="val-tag" id="valLetterSpacing">0 px</span>
+              </div>
+              <input type="range" id="rangeLetterSpacing" min="-15" max="60" step="1" value="0" />
+            </div>
+
+            <div class="two-col">
+              <div class="field-group">
+                <div class="field-row">
+                  <label>水平位置 X</label>
+                  <span class="val-tag" id="valPosX">50%</span>
+                </div>
+                <input type="range" id="rangePosX" min="0" max="100" step="0.5" value="50" />
+              </div>
+              <div class="field-group">
+                <div class="field-row">
+                  <label>垂直位置 Y</label>
+                  <span class="val-tag" id="valPosY">64%</span>
+                </div>
+                <input type="range" id="rangePosY" min="0" max="100" step="0.5" value="64" />
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- 3. 顏色、描邊與重複疊影 -->
+        <details class="panel-section" id="sec-style" open>
+          <summary>3. 文字色彩、空心描邊與疊影</summary>
+          <div class="section-body">
+            <div class="field-group">
+              <div class="field-row">
+                <label>主文字顏色</label>
+                <input type="color" id="colorText" value="#FFFFFF" />
+              </div>
+              <div class="swatch-row" id="textSwatches">
+                <button class="swatch" data-color="#FFFFFF" style="background:#FFFFFF;" title="純白"></button>
+                <button class="swatch" data-color="#EFECE6" style="background:#EFECE6;" title="暖米白"></button>
+                <button class="swatch" data-color="#D8CBB8" style="background:#D8CBB8;" title="亞麻金"></button>
+                <button class="swatch" data-color="#A8B5A2" style="background:#A8B5A2;" title="灰霧綠"></button>
+                <button class="swatch" data-color="#E05A47" style="background:#E05A47;" title="朱紅"></button>
+                <button class="swatch" data-color="#141414" style="background:#141414;" title="墨黑"></button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label>主文字呈現方式</label>
+              <div class="seg-group" id="renderModeSeg">
+                <button class="seg-btn active" data-rmode="fill">實心填滿</button>
+                <button class="seg-btn" data-rmode="outline">純空心描邊</button>
+                <button class="seg-btn" data-rmode="both">實心＋外框</button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <div class="field-row">
+                <label>重複疊影層數（如 Keep going 雙層效果）</label>
+                <span class="val-tag" id="valEchoCount">0 層</span>
+              </div>
+              <input type="range" id="rangeEchoCount" min="0" max="3" step="1" value="0" />
+            </div>
+
+            <div class="two-col">
+              <div class="field-group">
+                <div class="field-row">
+                  <label>疊影垂直間距</label>
+                  <span class="val-tag" id="valEchoY">88%</span>
+                </div>
+                <input type="range" id="rangeEchoY" min="20" max="150" step="2" value="88" />
+              </div>
+              <div class="field-group">
+                <div class="field-row">
+                  <label>疊影水平偏移</label>
+                  <span class="val-tag" id="valEchoX">0 px</span>
+                </div>
+                <input type="range" id="rangeEchoX" min="-80" max="80" step="2" value="0" />
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="field-group">
+                <div class="field-row">
+                  <label>描邊粗細</label>
+                  <span class="val-tag" id="valStrokeW">2.5 px</span>
+                </div>
+                <input type="range" id="rangeStrokeW" min="1" max="12" step="0.5" value="2.5" />
+              </div>
+              <div class="field-group">
+                <div class="field-row">
+                  <label>描邊 / 疊影色</label>
+                  <input type="color" id="colorStroke" value="#EFECE6" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- 4. 背景、紙質與底片噪點 -->
+        <details class="panel-section" id="sec-bg" open>
+          <summary>4. 背景色彩、圖片與紙質噪點</summary>
+          <div class="section-body">
+            <div class="field-group">
+              <div class="field-row">
+                <label>背景底色（含 OLED 純黑與藝術紙色）</label>
+                <input type="color" id="colorBg" value="#000000" />
+              </div>
+              <div class="swatch-row" id="bgSwatches">
+                <button class="swatch" data-bg="#000000" style="background:#000000;" title="OLED 純黑"></button>
+                <button class="swatch" data-bg="#151515" style="background:#151515;" title="暗炭灰"></button>
+                <button class="swatch" data-bg="#1D221E" style="background:#1D221E;" title="深苔綠"></button>
+                <button class="swatch" data-bg="#111622" style="background:#111622;" title="午夜深藍"></button>
+                <button class="swatch" data-bg="#231417" style="background:#231417;" title="酒紅暗調"></button>
+                <button class="swatch" data-bg="#F3EFE6" style="background:#F3EFE6;" title="和紙米白"></button>
+                <button class="swatch" data-bg="#E5DEC9" style="background:#E5DEC9;" title="復古牛皮紙"></button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label for="textureSelect">紙質 / 底片噪點紋理</label>
+              <select id="textureSelect">
+                <option value="none">無紋理（純淨平滑）</option>
+                <option value="film-fine">35mm 細膩底片顆粒（推薦）</option>
+                <option value="film-coarse">ISO 3200 粗顆粒底片</option>
+                <option value="washi">日本和紙 / 宣紙纖維</option>
+                <option value="cotton">水彩冷壓棉紙紋</option>
+                <option value="matte">微磨砂質感噪點</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <div class="field-row">
+                <label>紙質 / 噪點強度</label>
+                <span class="val-tag" id="valGrain">35%</span>
+              </div>
+              <input type="range" id="rangeGrain" min="0" max="100" value="35" />
+            </div>
+
+            <div class="field-group">
+              <div class="field-row">
+                <label>自訂背景圖片</label>
+                <div style="display:flex; gap:6px;">
+                  <label class="btn btn-sm" style="cursor:pointer; color:var(--text-main);">
+                    上傳圖片
+                    <input type="file" id="bgImageInput" accept="image/*" style="display:none;" />
+                  </label>
+                  <button class="btn btn-sm" id="btnClearBgImg">清除</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="two-col" id="bgImgControls" style="display:none;">
+              <div class="field-group">
+                <div class="field-row">
+                  <label>圖片壓暗遮罩</label>
+                  <span class="val-tag" id="valImgDim">40%</span>
+                </div>
+                <input type="range" id="rangeImgDim" min="0" max="85" value="40" />
+              </div>
+              <div class="field-group">
+                <div class="field-row">
+                  <label>背景模糊度</label>
+                  <span class="val-tag" id="valImgBlur">0 px</span>
+                </div>
+                <input type="range" id="rangeImgBlur" min="0" max="30" value="0" />
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- 5. 裝置比例與輸出解析度 -->
+        <details class="panel-section" id="sec-device" open>
+          <summary>5. 裝置型號與輸出解析度</summary>
+          <div class="section-body">
+            <div class="field-group">
+              <label for="deviceSelect">選擇目標裝置（直接輸出原生無損解析度）</label>
+              <select id="deviceSelect">
+                <optgroup label="iPhone 系列">
+                  <option value="1206x2622" data-name="iPhone 16 Pro">iPhone 16 Pro (1206 × 2622)</option>
+                  <option value="1320x2868" data-name="iPhone 16 Pro Max">iPhone 16 Pro Max (1320 × 2868)</option>
+                  <option value="1179x2556" data-name="iPhone 16 / 15 / 14 Pro">iPhone 16 / 15 / 14 Pro (1179 × 2556)</option>
+                  <option value="1290x2796" data-name="iPhone 15 Plus / 14 Pro Max">iPhone 15 Plus / 14 Pro Max (1290 × 2796)</option>
+                </optgroup>
+                <optgroup label="Android 主流 2K 公版">
+                  <option value="1440x3120" data-name="Android 2K (19.5:9)">Android 主流 2K 公版 19.5:9 (1440 × 3120)</option>
+                  <option value="1440x3200" data-name="Android 2K (20:9)">Android 修長 2K 公版 20:9 (1440 × 3200)</option>
+                  <option value="1080x2400" data-name="Android FHD+ (20:9)">Android 標準 FHD+ 20:9 (1080 × 2400)</option>
+                </optgroup>
+                <optgroup label="iPad 平板與電腦桌面">
+                  <option value="2064x2752" data-name="iPad Pro 直式">iPad Pro 11"/13" 直式 3:4 (2064 × 2752)</option>
+                  <option value="2752x2064" data-name="iPad Pro 橫式">iPad Pro 11"/13" 橫式 4:3 (2752 × 2064)</option>
+                  <option value="2560x1600" data-name="MacBook 16:10">MacBook / 桌面 16:10 (2560 × 1600)</option>
+                  <option value="2560x1440" data-name="桌面 2K 16:9">電腦桌面 2K QHD 16:9 (2560 × 1440)</option>
+                  <option value="3840x2160" data-name="桌面 4K 16:9">電腦桌面 4K UHD 16:9 (3840 × 2160)</option>
+                </optgroup>
+                <option value="custom" data-name="自訂尺寸">自訂寬高像素...</option>
+              </select>
+            </div>
+
+            <div class="two-col" id="customDimRow" style="display:none;">
+              <div class="field-group">
+                <label>寬度 (px)</label>
+                <input type="number" id="customW" value="1206" min="300" max="6000" />
+              </div>
+              <div class="field-group">
+                <label>高度 (px)</label>
+                <input type="number" id="customH" value="2622" min="300" max="6000" />
+              </div>
+            </div>
+          </div>
+        </details>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("wallpaperCanvas");
+      const ctx = canvas.getContext("2d");
+
+      // 預設靈感範例（包含你提供的兩張範例風格與中文宋體風格）
+      const SAMPLE_PRESETS = [
+        {
+          name: "範例一：極黑鎖屏緊湊大字",
+          bgColor: "#000000",
+          texture: "none",
+          grainIntensity: 0,
+          blocks: [
+            {
+              id: 1,
+              text: "FOLLOW\nYOUR\nPLAN,\nNOT\nYOUR\nMOOD.",
+              layout: "lockscreen-stack",
+              font: "'Montserrat', sans-serif",
+              fontSize: 148,
+              lineHeight: 0.88,
+              letterSpacing: -3,
+              align: "left",
+              textCase: "upper",
+              x: 19,
+              y: 63,
+              color: "#FFFFFF",
+              renderMode: "fill",
+              echoCount: 0,
+              echoY: 88,
+              echoX: 0,
+              strokeWidth: 2.5,
+              strokeColor: "#FFFFFF"
+            }
+          ]
+        },
+        {
+          name: "範例二：底片噪點＋實心空心疊影",
+          bgColor: "#161616",
+          texture: "film-fine",
+          grainIntensity: 48,
+          blocks: [
+            {
+              id: 1,
+              text: "Keep going.",
+              layout: "echo-outline",
+              font: "'Playfair Display', serif",
+              fontSize: 152,
+              lineHeight: 1.0,
+              letterSpacing: -2,
+              align: "center",
+              textCase: "none",
+              x: 50,
+              y: 53,
+              color: "#EFECE6",
+              renderMode: "fill",
+              echoCount: 1,
+              echoY: 86,
+              echoX: 0,
+              strokeWidth: 2.2,
+              strokeColor: "#EFECE6"
+            }
+          ]
+        },
+        {
+          name: "範例三：藝術宋體・和紙詩句",
+          bgColor: "#141615",
+          texture: "washi",
+          grainIntensity: 42,
+          blocks: [
+            {
+              id: 1,
+              text: "心之所向，\n素履以往。",
+              layout: "editorial-center",
+              font: "'Shippori Mincho', serif",
+              fontSize: 124,
+              lineHeight: 1.32,
+              letterSpacing: 8,
+              align: "center",
+              textCase: "none",
+              x: 50,
+              y: 55,
+              color: "#EFECE6",
+              renderMode: "fill",
+              echoCount: 0,
+              echoY: 90,
+              echoX: 0,
+              strokeWidth: 2,
+              strokeColor: "#EFECE6"
+            }
+          ]
+        },
+        {
+          name: "範例四：東方直書・古明朝",
+          bgColor: "#F3EFE6",
+          texture: "cotton",
+          grainIntensity: 45,
+          blocks: [
+            {
+              id: 1,
+              text: "靜水流深\n滄笙踏歌",
+              layout: "vertical-tategaki",
+              font: "'Zen Old Mincho', serif",
+              fontSize: 128,
+              lineHeight: 1.45,
+              letterSpacing: 14,
+              align: "center",
+              textCase: "none",
+              x: 50,
+              y: 54,
+              color: "#1B1B1B",
+              renderMode: "fill",
+              echoCount: 0,
+              echoY: 90,
+              echoX: 0,
+              strokeWidth: 2,
+              strokeColor: "#1B1B1B"
+            }
+          ]
+        }
+      ];
+
+      let sampleIndex = 0;
+      let nextBlockId = 2;
+
+      const state = {
+        width: 1206,
+        height: 2622,
+        deviceName: "iPhone 16 Pro",
+        bgColor: "#000000",
+        texture: "none",
+        grainIntensity: 0,
+        bgImage: null,
+        bgImageDim: 40,
+        bgImageBlur: 0,
+        showSafeZone: false,
+        activeBlockId: 1,
+        blocks: JSON.parse(JSON.stringify(SAMPLE_PRESETS[0].blocks))
+      };
+
+      // 快取與拖曳互動狀態
+      const textureCache = {};
+      let blockHitBoxes = [];
+      let dragState = {
+        isDragging: false,
+        blockId: null,
+        offsetX: 0,
+        offsetY: 0,
+        snapX: false,
+        snapY: false
+      };
+
+      // DOM 參照
+      const el = {
+        headerResBadge: document.getElementById("headerResBadge"),
+        liveDimLabel: document.getElementById("liveDimLabel"),
+        btnSampleCycle: document.getElementById("btnSampleCycle"),
+        btnSafeZone: document.getElementById("btnSafeZone"),
+        btnExport: document.getElementById("btnExport"),
+        btnAddBlock: document.getElementById("btnAddBlock"),
+        btnCenterBlock: document.getElementById("btnCenterBlock"),
+        btnDeleteBlock: document.getElementById("btnDeleteBlock"),
+        blockTabs: document.getElementById("blockTabs"),
+        inputText: document.getElementById("inputText"),
+        layoutPresets: document.getElementById("layoutPresets"),
+        fontSelect: document.getElementById("fontSelect"),
+        fontFileInput: document.getElementById("fontFileInput"),
+        customFontOptGroup: document.getElementById("customFontOptGroup"),
+        alignSeg: document.getElementById("alignSeg"),
+        caseSeg: document.getElementById("caseSeg"),
+        rangeFontSize: document.getElementById("rangeFontSize"),
+        valFontSize: document.getElementById("valFontSize"),
+        rangeLineHeight: document.getElementById("rangeLineHeight"),
+        valLineHeight: document.getElementById("valLineHeight"),
+        rangeLetterSpacing: document.getElementById("rangeLetterSpacing"),
+        valLetterSpacing: document.getElementById("valLetterSpacing"),
+        rangePosX: document.getElementById("rangePosX"),
+        valPosX: document.getElementById("valPosX"),
+        rangePosY: document.getElementById("rangePosY"),
+        valPosY: document.getElementById("valPosY"),
+        colorText: document.getElementById("colorText"),
+        textSwatches: document.getElementById("textSwatches"),
+        renderModeSeg: document.getElementById("renderModeSeg"),
+        rangeEchoCount: document.getElementById("rangeEchoCount"),
+        valEchoCount: document.getElementById("valEchoCount"),
+        rangeEchoY: document.getElementById("rangeEchoY"),
+        valEchoY: document.getElementById("valEchoY"),
+        rangeEchoX: document.getElementById("rangeEchoX"),
+        valEchoX: document.getElementById("valEchoX"),
+        rangeStrokeW: document.getElementById("rangeStrokeW"),
+        valStrokeW: document.getElementById("valStrokeW"),
+        colorStroke: document.getElementById("colorStroke"),
+        colorBg: document.getElementById("colorBg"),
+        bgSwatches: document.getElementById("bgSwatches"),
+        textureSelect: document.getElementById("textureSelect"),
+        rangeGrain: document.getElementById("rangeGrain"),
+        valGrain: document.getElementById("valGrain"),
+        bgImageInput: document.getElementById("bgImageInput"),
+        btnClearBgImg: document.getElementById("btnClearBgImg"),
+        bgImgControls: document.getElementById("bgImgControls"),
+        rangeImgDim: document.getElementById("rangeImgDim"),
+        valImgDim: document.getElementById("valImgDim"),
+        rangeImgBlur: document.getElementById("rangeImgBlur"),
+        valImgBlur: document.getElementById("valImgBlur"),
+        deviceSelect: document.getElementById("deviceSelect"),
+        customDimRow: document.getElementById("customDimRow"),
+        customW: document.getElementById("customW"),
+        customH: document.getElementById("customH"),
+        inspectorDrawer: document.getElementById("inspectorDrawer"),
+        btnToggleDrawer: document.getElementById("btnToggleDrawer"),
+        mobileTabStrip: document.getElementById("mobileTabStrip"),
+        toast: document.getElementById("toast")
+      };
+
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.toast.classList.remove("show"), 2200);
+      }
+
+      function getActiveBlock() {
+        return state.blocks.find(b => b.id === state.activeBlockId) || state.blocks[0];
+      }
+
+      // 程式化生成紙質與底片噪點離屏貼圖（支援純黑與亮色背景）
+      function getTexturePattern(type) {
+        if (type === "none") return null;
+        if (textureCache[type]) return textureCache[type];
+
+        const size = 384;
+        const off = document.createElement("canvas");
+        off.width = size;
+        off.height = size;
+        const octx = off.getContext("2d");
+        const imgData = octx.createImageData(size, size);
+        const data = imgData.data;
+
+        for (let i = 0; i < data.length; i += 4) {
+          const idx = i / 4;
+          const x = idx % size;
+          const y = Math.floor(idx / size);
+
+          let noise = (Math.random() - 0.5) * 255;
+
+          if (type === "film-fine") {
+            noise = ((Math.random() + Math.random()) / 2 - 0.5) * 140;
+          } else if (type === "film-coarse") {
+            const cell = ((Math.floor(x / 2) * 73856093) ^ (Math.floor(y / 2) * 19349663)) % 100;
+            noise = ((cell / 100 - 0.5) * 0.6 + (Math.random() - 0.5) * 0.7) * 210;
+          } else if (type === "washi") {
+            const wave = Math.sin(x * 0.04 + Math.cos(y * 0.03) * 2) * 35;
+            noise = wave + (Math.random() - 0.5) * 90;
+          } else if (type === "cotton") {
+            const tooth = Math.sin(x * 0.25) * Math.cos(y * 0.25) * 45;
+            noise = tooth + (Math.random() - 0.5) * 110;
+          } else if (type === "matte") {
+            noise = (Math.random() - 0.5) * 95;
+          }
+
+          if (noise >= 0) {
+            data[i] = 255;
+            data[i + 1] = 252;
+            data[i + 2] = 245;
+            data[i + 3] = Math.min(255, noise);
+          } else {
+            data[i] = 0;
+            data[i + 1] = 0;
+            data[i + 2] = 0;
+            data[i + 3] = Math.min(255, -noise);
+          }
+        }
+
+        octx.putImageData(imgData, 0, 0);
+
+        // 和紙加入細微植物纖維絲線
+        if (type === "washi") {
+          octx.strokeStyle = "rgba(255, 250, 240, 0.22)";
+          octx.lineWidth = 0.8;
+          for (let f = 0; f < 95; f++) {
+            const sx = Math.random() * size;
+            const sy = Math.random() * size;
+            octx.beginPath();
+            octx.moveTo(sx, sy);
+            octx.bezierCurveTo(
+              sx + (Math.random() - 0.5) * 40,
+              sy + (Math.random() - 0.5) * 40,
+              sx + (Math.random() - 0.5) * 60,
+              sy + (Math.random() - 0.5) * 60,
+              sx + (Math.random() - 0.5) * 70,
+              sy + (Math.random() - 0.5) * 70
+            );
+            octx.stroke();
+          }
+        }
+
+        const pattern = ctx.createPattern(off, "repeat");
+        textureCache[type] = pattern;
+        return pattern;
+      }
+
+      // 繪製單行（支援字距與實心/空心描邊）
+      function drawSpacedText(text, x, y, letterSpacing, align, mode, fillColor, strokeColor, strokeWidth) {
+        if (!text) return 0;
+        const chars = Array.from(text);
+        const widths = chars.map(ch => ctx.measureText(ch).width);
+        const totalWidth = widths.reduce((a, b) => a + b, 0) + letterSpacing * Math.max(0, chars.length - 1);
+
+        let startX = x;
+        if (align === "center") startX = x - totalWidth / 2;
+        else if (align === "right") startX = x - totalWidth;
+
+        ctx.lineJoin = "round";
+        ctx.miterLimit = 2;
+        ctx.lineWidth = strokeWidth;
+        ctx.fillStyle = fillColor;
+        ctx.strokeStyle = strokeColor;
+
+        let cursorX = startX;
+        for (let i = 0; i < chars.length; i++) {
+          const ch = chars[i];
+          if (mode === "fill" || mode === "both") {
+            ctx.fillText(ch, cursorX, y);
+          }
+          if (mode === "outline" || mode === "both") {
+            ctx.strokeText(ch, cursorX, y);
+          }
+          cursorX += widths[i] + letterSpacing;
+        }
+        return totalWidth;
+      }
+
+      // 繪製直書（由上至下、由右至左）
+      function drawVerticalBlock(block, baseX, baseY, scaleFactor, isSelected, isExporting) {
+        let raw = block.text || "";
+        if (block.textCase === "upper") raw = raw.toUpperCase();
+        if (block.textCase === "lower") raw = raw.toLowerCase();
+
+        const cols = raw.split("\n");
+        const fontSize = Math.round(block.fontSize * scaleFactor);
+        const colStep = fontSize * block.lineHeight;
+        const charStep = fontSize + block.letterSpacing * scaleFactor;
+
+        ctx.font = `700 ${fontSize}px ${block.font}`;
+        ctx.textBaseline = "middle";
+        ctx.textAlign = "center";
+
+        const totalW = cols.length * colStep;
+        const maxChars = Math.max(...cols.map(c => Array.from(c).length), 1);
+        const totalH = maxChars * charStep;
+
+        const rightColX = baseX + totalW / 2 - colStep / 2;
+        const topY = baseY - totalH / 2 + charStep / 2;
+
+        const renderPass = (offsetX, offsetY, mode) => {
+          ctx.lineJoin = "round";
+          ctx.lineWidth = block.strokeWidth * scaleFactor;
+          ctx.fillStyle = block.color;
+          ctx.strokeStyle = block.strokeColor;
+
+          cols.forEach((colStr, cIdx) => {
+            const cx = rightColX - cIdx * colStep + offsetX;
+            const chars = Array.from(colStr);
+            chars.forEach((ch, rIdx) => {
+              const cy = topY + rIdx * charStep + offsetY;
+              const isAscii = /^[\x20-\x7E]$/.test(ch);
+              ctx.save();
+              ctx.translate(cx, cy);
+              if (isAscii) ctx.rotate(Math.PI / 2);
+              if (mode === "fill" || mode === "both") ctx.fillText(ch, 0, 0);
+              if (mode === "outline" || mode === "both") ctx.strokeText(ch, 0, 0);
+              ctx.restore();
+            });
+          });
+        };
+
+        // 疊影層
+        for (let e = block.echoCount; e >= 1; e--) {
+          const ey = e * (fontSize * (block.echoY / 100));
+          const ex = e * (block.echoX * scaleFactor);
+          renderPass(ex, ey, "outline");
+        }
+
+        // 主文字層
+        renderPass(0, 0, block.renderMode);
+
+        const extraEchoH = block.echoCount * (fontSize * (block.echoY / 100));
+        return {
+          x: baseX - totalW / 2 - 24,
+          y: baseY - totalH / 2 - 24,
+          w: totalW + 48,
+          h: totalH + extraEchoH + 48
+        };
+      }
+
+      // 主渲染引擎
+      function render(isExporting = false) {
+        const W = state.width;
+        const H = state.height;
+        if (canvas.width !== W || canvas.height !== H) {
+          canvas.width = W;
+          canvas.height = H;
+        }
+
+        const scaleFactor = Math.min(W, H) / 1206;
+
+        // 1. 繪製底色
+        ctx.save();
+        ctx.fillStyle = state.bgColor;
+        ctx.fillRect(0, 0, W, H);
+
+        // 2. 繪製自訂背景圖（Cover 滿版裁切）
+        if (state.bgImage) {
+          const img = state.bgImage;
+          const imgRatio = img.width / img.height;
+          const canvasRatio = W / H;
+          let drawW, drawH, drawX, drawY;
+          if (imgRatio > canvasRatio) {
+            drawH = H;
+            drawW = H * imgRatio;
+            drawX = (W - drawW) / 2;
+            drawY = 0;
+          } else {
+            drawW = W;
+            drawH = W / imgRatio;
+            drawX = 0;
+            drawY = (H - drawH) / 2;
+          }
+          ctx.save();
+          if (state.bgImageBlur > 0) {
+            ctx.filter = `blur(${state.bgImageBlur * scaleFactor}px)`;
+          }
+          ctx.drawImage(img, drawX, drawY, drawW, drawH);
+          ctx.restore();
+
+          if (state.bgImageDim > 0) {
+            ctx.fillStyle = `rgba(0, 0, 0, ${state.bgImageDim / 100})`;
+            ctx.fillRect(0, 0, W, H);
+          }
+        }
+
+        // 3. 繪製紙質與底片噪點紋理
+        if (state.texture !== "none" && state.grainIntensity > 0) {
+          const pat = getTexturePattern(state.texture);
+          if (pat) {
+            ctx.save();
+            ctx.globalAlpha = (state.grainIntensity / 100) * 0.55;
+            ctx.fillStyle = pat;
+            ctx.fillRect(0, 0, W, H);
+            ctx.restore();
+          }
+        }
+
+        // 4. 繪製所有文字圖層
+        blockHitBoxes = [];
+        state.blocks.forEach(block => {
+          const baseX = (block.x / 100) * W;
+          const baseY = (block.y / 100) * H;
+          const isSelected = block.id === state.activeBlockId;
+
+          if (block.layout === "vertical-tategaki") {
+            const box = drawVerticalBlock(block, baseX, baseY, scaleFactor, isSelected, isExporting);
+            blockHitBoxes.push({ id: block.id, ...box });
+            return;
+          }
+
+          let raw = block.text || "";
+          if (block.textCase === "upper") raw = raw.toUpperCase();
+          if (block.textCase === "lower") raw = raw.toLowerCase();
+
+          const lines = raw.split("\n");
+          const baseFontSize = Math.round(block.fontSize * scaleFactor);
+          const letterSpacing = block.letterSpacing * scaleFactor;
+          const strokeWidth = block.strokeWidth * scaleFactor;
+
+          ctx.textBaseline = "alphabetic";
+          ctx.textAlign = "left";
+
+          // 計算每行實際字級（等寬海報模式會自動逐行撐滿目標寬度）
+          const targetPosterWidth = W * 0.78;
+          const lineMetrics = lines.map(line => {
+            let fSize = baseFontSize;
+            ctx.font = `800 ${fSize}px ${block.font}`;
+            const chars = Array.from(line);
+            const rawW = chars.reduce((acc, ch) => acc + ctx.measureText(ch).width, 0) +
+                         letterSpacing * Math.max(0, chars.length - 1);
+
+            if (block.layout === "justified-poster" && rawW > 0 && line.trim().length > 0) {
+              const ratio = targetPosterWidth / rawW;
+              fSize = Math.min(baseFontSize * 2.4, Math.max(24 * scaleFactor, fSize * ratio));
+              ctx.font = `800 ${fSize}px ${block.font}`;
+            }
+
+            const finalW = chars.reduce((acc, ch) => acc + ctx.measureText(ch).width, 0) +
+                           letterSpacing * Math.max(0, chars.length - 1);
+            return { line, fSize, width: finalW };
+          });
+
+          const totalTextHeight = lineMetrics.reduce((acc, m, idx) => {
+            return acc + (idx === 0 ? m.fSize * 0.85 : m.fSize * block.lineHeight);
+          }, 0);
+
+          const maxLineWidth = Math.max(...lineMetrics.map(m => m.width), 60);
+          const startTopY = baseY - totalTextHeight / 2;
+
+          // 繪製單次完整段落函式
+          const drawBlockPass = (offsetX, offsetY, mode) => {
+            let curY = startTopY;
+            lineMetrics.forEach((m, idx) => {
+              curY += idx === 0 ? m.fSize * 0.85 : m.fSize * block.lineHeight;
+              ctx.font = `800 ${m.fSize}px ${block.font}`;
+              drawSpacedText(
+                m.line,
+                baseX + offsetX,
+                curY + offsetY,
+                letterSpacing,
+                block.align,
+                mode,
+                block.color,
+                block.strokeColor,
+                strokeWidth
+              );
+            });
+          };
+
+          // 先畫疊影層（由遠至近）
+          for (let e = block.echoCount; e >= 1; e--) {
+            const ey = e * (baseFontSize * (block.echoY / 100));
+            const ex = e * (block.echoX * scaleFactor);
+            drawBlockPass(ex, ey, "outline");
+          }
+
+          // 再畫主文字層
+          drawBlockPass(0, 0, block.renderMode);
+
+          // 計算碰撞盒供點選與拖曳
+          let boxLeft = baseX - maxLineWidth / 2;
+          if (block.align === "left") boxLeft = baseX;
+          else if (block.align === "right") boxLeft = baseX - maxLineWidth;
+
+          const extraEchoH = block.echoCount * (baseFontSize * (block.echoY / 100));
+          blockHitBoxes.push({
+            id: block.id,
+            x: boxLeft - 24,
+            y: startTopY - 24,
+            w: maxLineWidth + 48,
+            h: totalTextHeight + extraEchoH + 48
+          });
+        });
+
+        // 5. 預覽輔助線（匯出時絕對不繪製）
+        if (!isExporting) {
+          // 鎖屏時鐘安全區參考框
+          if (state.showSafeZone && H > W) {
+            ctx.save();
+            ctx.strokeStyle = "rgba(110, 168, 254, 0.45)";
+            ctx.fillStyle = "rgba(110, 168, 254, 0.08)";
+            ctx.lineWidth = 3 * scaleFactor;
+            ctx.setLineDash([14 * scaleFactor, 10 * scaleFactor]);
+
+            const clockW = W * 0.68;
+            const clockH = H * 0.17;
+            const clockX = (W - clockW) / 2;
+            const clockY = H * 0.11;
+            ctx.fillRect(clockX, clockY, clockW, clockH);
+            ctx.strokeRect(clockX, clockY, clockW, clockH);
+
+            ctx.setLineDash([]);
+            ctx.fillStyle = "rgba(170, 205, 255, 0.75)";
+            ctx.font = `600 ${Math.round(28 * scaleFactor)}px sans-serif`;
+            ctx.textAlign = "center";
+            ctx.fillText("鎖定畫面時鐘區域（建議避開）", W / 2, clockY + clockH / 2 + 10 * scaleFactor);
+            ctx.restore();
+          }
+
+          // 拖曳時的中心磁吸輔助線
+          if (dragState.isDragging) {
+            ctx.save();
+            ctx.strokeStyle = "rgba(230, 223, 211, 0.55)";
+            ctx.lineWidth = 2 * scaleFactor;
+            ctx.setLineDash([10 * scaleFactor, 8 * scaleFactor]);
+            if (dragState.snapX) {
+              ctx.beginPath();
+              ctx.moveTo(W / 2, 0);
+              ctx.lineTo(W / 2, H);
+              ctx.stroke();
+            }
+            if (dragState.snapY) {
+              ctx.beginPath();
+              ctx.moveTo(0, H / 2);
+              ctx.lineTo(W, H / 2);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+
+          // 多圖層時標示目前選取的文字框
+          if (state.blocks.length > 1) {
+            const activeBox = blockHitBoxes.find(b => b.id === state.activeBlockId);
+            if (activeBox) {
+              ctx.save();
+              ctx.strokeStyle = "rgba(110, 168, 254, 0.5)";
+              ctx.lineWidth = 2 * scaleFactor;
+              ctx.setLineDash([8 * scaleFactor, 6 * scaleFactor]);
+              ctx.strokeRect(activeBox.x, activeBox.y, activeBox.w, activeBox.h);
+              ctx.restore();
+            }
+          }
+        }
+
+        ctx.restore();
+      }
+
+      // 同步控制面板 UI 與目前圖層狀態
+      function syncUIFromState() {
+        const b = getActiveBlock();
+        if (!b) return;
+
+        el.headerResBadge.textContent = state.deviceName;
+        el.liveDimLabel.textContent = `${state.width} × ${state.height} px`;
+
+        // 圖層標籤列
+        el.blockTabs.innerHTML = "";
+        state.blocks.forEach((blk, idx) => {
+          const btn = document.createElement("button");
+          btn.className = "block-pill" + (blk.id === state.activeBlockId ? " active" : "");
+          const preview = (blk.text || "空白").replace(/\n/g, " ").slice(0, 8);
+          btn.textContent = `#${idx + 1} ${preview}`;
+          btn.onclick = () => {
+            state.activeBlockId = blk.id;
+            syncUIFromState();
+            render();
+          };
+          el.blockTabs.appendChild(btn);
+        });
+        el.btnDeleteBlock.style.display = state.blocks.length > 1 ? "inline-flex" : "none";
+
+        el.inputText.value = b.text;
+
+        // 排版按鈕高亮
+        el.layoutPresets.querySelectorAll(".preset-card").forEach(card => {
+          card.classList.toggle("active", card.dataset.layout === b.layout);
+        });
+
+        el.fontSelect.value = b.font;
+
+        el.alignSeg.querySelectorAll(".seg-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.align === b.align);
+        });
+
+        el.caseSeg.querySelectorAll(".seg-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.case === b.textCase);
+        });
+
+        el.rangeFontSize.value = b.fontSize;
+        el.valFontSize.textContent = b.fontSize;
+
+        el.rangeLineHeight.value = b.lineHeight;
+        el.valLineHeight.textContent = Number(b.lineHeight).toFixed(2);
+
+        el.rangeLetterSpacing.value = b.letterSpacing;
+        el.valLetterSpacing.textContent = `${b.letterSpacing} px`;
+
+        el.rangePosX.value = b.x;
+        el.valPosX.textContent = `${Math.round(b.x)}%`;
+
+        el.rangePosY.value = b.y;
+        el.valPosY.textContent = `${Math.round(b.y)}%`;
+
+        el.colorText.value = b.color;
+        el.renderModeSeg.querySelectorAll(".seg-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.rmode === b.renderMode);
+        });
+
+        el.rangeEchoCount.value = b.echoCount;
+        el.valEchoCount.textContent = `${b.echoCount} 層`;
+
+        el.rangeEchoY.value = b.echoY;
+        el.valEchoY.textContent = `${b.echoY}%`;
+
+        el.rangeEchoX.value = b.echoX;
+        el.valEchoX.textContent = `${b.echoX} px`;
+
+        el.rangeStrokeW.value = b.strokeWidth;
+        el.valStrokeW.textContent = `${b.strokeWidth} px`;
+
+        el.colorStroke.value = b.strokeColor;
+
+        el.colorBg.value = state.bgColor;
+        el.textureSelect.value = state.texture;
+        el.rangeGrain.value = state.grainIntensity;
+        el.valGrain.textContent = `${state.grainIntensity}%`;
+
+        el.bgImgControls.style.display = state.bgImage ? "grid" : "none";
+        el.rangeImgDim.value = state.bgImageDim;
+        el.valImgDim.textContent = `${state.bgImageDim}%`;
+        el.rangeImgBlur.value = state.bgImageBlur;
+        el.valImgBlur.textContent = `${state.bgImageBlur} px`;
+      }
+
+      // 套用一鍵自動排版預設
+      function applyLayoutPreset(layoutKey) {
+        const b = getActiveBlock();
+        b.layout = layoutKey;
+
+        if (layoutKey === "lockscreen-stack") {
+          b.align = "left";
+          b.x = 18;
+          b.y = 64;
+          b.lineHeight = 0.88;
+          b.letterSpacing = -2;
+          b.echoCount = 0;
+          b.renderMode = "fill";
+        } else if (layoutKey === "echo-outline") {
+          b.align = "center";
+          b.x = 50;
+          b.y = 52;
+          b.lineHeight = 1.02;
+          b.echoCount = 1;
+          b.echoY = 86;
+          b.echoX = 0;
+          b.renderMode = "fill";
+          b.strokeColor = b.color;
+        } else if (layoutKey === "justified-poster") {
+          b.align = "center";
+          b.x = 50;
+          b.y = 56;
+          b.lineHeight = 0.94;
+          b.letterSpacing = 0;
+          b.echoCount = 0;
+          b.renderMode = "fill";
+        } else if (layoutKey === "editorial-center") {
+          b.align = "center";
+          b.x = 50;
+          b.y = 54;
+          b.lineHeight = 1.35;
+          b.letterSpacing = 6;
+          b.echoCount = 0;
+          b.renderMode = "fill";
+        } else if (layoutKey === "vertical-tategaki") {
+          b.align = "center";
+          b.x = 50;
+          b.y = 54;
+          b.lineHeight = 1.45;
+          b.letterSpacing = 12;
+          b.echoCount = 0;
+          b.renderMode = "fill";
+        }
+
+        syncUIFromState();
+        render();
+      }
+
+      // 畫布滑鼠與觸控自由拖曳
+      function getCanvasCoords(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: ((clientX - rect.left) / rect.width) * canvas.width,
+          y: ((clientY - rect.top) / rect.height) * canvas.height
+        };
+      }
+
+      function handlePointerDown(clientX, clientY) {
+        const pt = getCanvasCoords(clientX, clientY);
+        // 由最上層往底層檢查點擊
+        for (let i = blockHitBoxes.length - 1; i >= 0; i--) {
+          const box = blockHitBoxes[i];
+          if (pt.x >= box.x && pt.x <= box.x + box.w && pt.y >= box.y && pt.y <= box.y + box.h) {
+            state.activeBlockId = box.id;
+            const blk = getActiveBlock();
+            dragState.isDragging = true;
+            dragState.blockId = blk.id;
+            dragState.offsetX = pt.x - (blk.x / 100) * canvas.width;
+            dragState.offsetY = pt.y - (blk.y / 100) * canvas.height;
+            syncUIFromState();
+            render();
+            return;
+          }
+        }
+      }
+
+      function handlePointerMove(clientX, clientY) {
+        if (!dragState.isDragging) return;
+        const pt = getCanvasCoords(clientX, clientY);
+        const blk = getActiveBlock();
+        let nextX = ((pt.x - dragState.offsetX) / canvas.width) * 100;
+        let nextY = ((pt.y - dragState.offsetY) / canvas.height) * 100;
+
+        nextX = Math.max(0, Math.min(100, nextX));
+        nextY = Math.max(0, Math.min(100, nextY));
+
+        // 中心線磁吸
+        if (Math.abs(nextX - 50) < 1.5) {
+          nextX = 50;
+          dragState.snapX = true;
+        } else {
+          dragState.snapX = false;
+        }
+
+        if (Math.abs(nextY - 50) < 1.2) {
+          nextY = 50;
+          dragState.snapY = true;
+        } else {
+          dragState.snapY = false;
+        }
+
+        blk.x = nextX;
+        blk.y = nextY;
+        syncUIFromState();
+        render();
+      }
+
+      function handlePointerUp() {
+        if (dragState.isDragging) {
+          dragState.isDragging = false;
+          dragState.snapX = false;
+          dragState.snapY = false;
+          render();
+        }
+      }
+
+      canvas.addEventListener("mousedown", e => handlePointerDown(e.clientX, e.clientY));
+      window.addEventListener("mousemove", e => handlePointerMove(e.clientX, e.clientY));
+      window.addEventListener("mouseup", handlePointerUp);
+
+      canvas.addEventListener("touchstart", e => {
+        if (e.touches.length === 1) {
+          handlePointerDown(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: true });
+
+      window.addEventListener("touchmove", e => {
+        if (dragState.isDragging && e.touches.length === 1) {
+          e.preventDefault();
+          handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: false });
+
+      window.addEventListener("touchend", handlePointerUp);
+
+      // 綁定所有控制項事件
+      el.inputText.addEventListener("input", e => {
+        getActiveBlock().text = e.target.value;
+        syncUIFromState();
+        render();
+      });
+
+      el.layoutPresets.addEventListener("click", e => {
+        const card = e.target.closest(".preset-card");
+        if (card) applyLayoutPreset(card.dataset.layout);
+      });
+
+      el.fontSelect.addEventListener("change", async e => {
+        const fontVal = e.target.value;
+        getActiveBlock().font = fontVal;
+        render();
+        try {
+          await document.fonts.load(`700 48px ${fontVal}`);
+          render();
+        } catch (_) {}
+      });
+
+      // 匯入本機字型檔
+      el.fontFileInput.addEventListener("change", async e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const buf = await file.arrayBuffer();
+          const cleanName = "CustomFont_" + file.name.replace(/\.[^/.]+$/, "").replace(/[^a-zA-Z0-9_\u4e00-\u9fa5]/g, "_");
+          const face = new FontFace(cleanName, buf);
+          await face.load();
+          document.fonts.add(face);
+
+          const opt = document.createElement("option");
+          opt.value = `'${cleanName}', serif`;
+          opt.textContent = `${file.name}（本機匯入）`;
+          el.customFontOptGroup.appendChild(opt);
+
+          el.fontSelect.value = opt.value;
+          getActiveBlock().font = opt.value;
+          render();
+          showToast(`已成功載入字型：${file.name}`);
+        } catch (err) {
+          showToast("字型載入失敗，請確認檔案格式");
+        }
+      });
+
+      el.alignSeg.addEventListener("click", e => {
+        const btn = e.target.closest(".seg-btn");
+        if (!btn) return;
+        getActiveBlock().align = btn.dataset.align;
+        syncUIFromState();
+        render();
+      });
+
+      el.caseSeg.addEventListener("click", e => {
+        const btn = e.target.closest(".seg-btn");
+        if (!btn) return;
+        getActiveBlock().textCase = btn.dataset.case;
+        syncUIFromState();
+        render();
+      });
+
+      const bindRange = (inputEl, prop, parser = Number) => {
+        inputEl.addEventListener("input", e => {
+          getActiveBlock()[prop] = parser(e.target.value);
+          syncUIFromState();
+          render();
+        });
+      };
+
+      bindRange(el.rangeFontSize, "fontSize", Number);
+      bindRange(el.rangeLineHeight, "lineHeight", parseFloat);
+      bindRange(el.rangeLetterSpacing, "letterSpacing", Number);
+      bindRange(el.rangePosX, "x", parseFloat);
+      bindRange(el.rangePosY, "y", parseFloat);
+      bindRange(el.rangeEchoCount, "echoCount", Number);
+      bindRange(el.rangeEchoY, "echoY", Number);
+      bindRange(el.rangeEchoX, "echoX", Number);
+      bindRange(el.rangeStrokeW, "strokeWidth", parseFloat);
+
+      el.colorText.addEventListener("input", e => {
+        getActiveBlock().color = e.target.value;
+        render();
+      });
+
+      el.textSwatches.addEventListener("click", e => {
+        const sw = e.target.closest(".swatch");
+        if (!sw) return;
+        getActiveBlock().color = sw.dataset.color;
+        syncUIFromState();
+        render();
+      });
+
+      el.renderModeSeg.addEventListener("click", e => {
+        const btn = e.target.closest(".seg-btn");
+        if (!btn) return;
+        getActiveBlock().renderMode = btn.dataset.rmode;
+        syncUIFromState();
+        render();
+      });
+
+      el.colorStroke.addEventListener("input", e => {
+        getActiveBlock().strokeColor = e.target.value;
+        render();
+      });
+
+      el.colorBg.addEventListener("input", e => {
+        state.bgColor = e.target.value;
+        render();
+      });
+
+      el.bgSwatches.addEventListener("click", e => {
+        const sw = e.target.closest(".swatch");
+        if (!sw) return;
+        state.bgColor = sw.dataset.bg;
+        syncUIFromState();
+        render();
+      });
+
+      el.textureSelect.addEventListener("change", e => {
+        state.texture = e.target.value;
+        if (state.texture !== "none" && state.grainIntensity === 0) {
+          state.grainIntensity = 40;
+        }
+        syncUIFromState();
+        render();
+      });
+
+      el.rangeGrain.addEventListener("input", e => {
+        state.grainIntensity = Number(e.target.value);
+        syncUIFromState();
+        render();
+      });
+
+      el.bgImageInput.addEventListener("change", e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            state.bgImage = img;
+            syncUIFromState();
+            render();
+            showToast("背景圖片已套用");
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      el.btnClearBgImg.addEventListener("click", () => {
+        state.bgImage = null;
+        el.bgImageInput.value = "";
+        syncUIFromState();
+        render();
+      });
+
+      el.rangeImgDim.addEventListener("input", e => {
+        state.bgImageDim = Number(e.target.value);
+        syncUIFromState();
+        render();
+      });
+
+      el.rangeImgBlur.addEventListener("input", e => {
+        state.bgImageBlur = Number(e.target.value);
+        syncUIFromState();
+        render();
+      });
+
+      // 裝置與解析度切換
+      el.deviceSelect.addEventListener("change", e => {
+        const val = e.target.value;
+        const opt = e.target.selectedOptions[0];
+        if (val === "custom") {
+          el.customDimRow.style.display = "grid";
+          state.width = Number(el.customW.value) || 1206;
+          state.height = Number(el.customH.value) || 2622;
+          state.deviceName = "自訂尺寸";
+        } else {
+          el.customDimRow.style.display = "none";
+          const [w, h] = val.split("x").map(Number);
+          state.width = w;
+          state.height = h;
+          state.deviceName = opt.dataset.name;
+        }
+        syncUIFromState();
+        render();
+      });
+
+      [el.customW, el.customH].forEach(inp => {
+        inp.addEventListener("input", () => {
+          state.width = Math.max(300, Math.min(6000, Number(el.customW.value) || 1206));
+          state.height = Math.max(300, Math.min(6000, Number(el.customH.value) || 2622));
+          syncUIFromState();
+          render();
+        });
+      });
+
+      // 多圖層增刪與置中
+      el.btnAddBlock.addEventListener("click", () => {
+        const id = nextBlockId++;
+        state.blocks.push({
+          id,
+          text: "KEEP MOVING",
+          layout: "free-canvas",
+          font: "'Shippori Mincho', serif",
+          fontSize: 54,
+          lineHeight: 1.1,
+          letterSpacing: 6,
+          align: "center",
+          textCase: "none",
+          x: 50,
+          y: 84,
+          color: "#9AA1B2",
+          renderMode: "fill",
+          echoCount: 0,
+          echoY: 88,
+          echoX: 0,
+          strokeWidth: 2,
+          strokeColor: "#FFFFFF"
+        });
+        state.activeBlockId = id;
+        syncUIFromState();
+        render();
+        showToast("已新增文字圖層，可直接在畫布拖曳");
+      });
+
+      el.btnDeleteBlock.addEventListener("click", () => {
+        if (state.blocks.length <= 1) return;
+        state.blocks = state.blocks.filter(b => b.id !== state.activeBlockId);
+        state.activeBlockId = state.blocks[0].id;
+        syncUIFromState();
+        render();
+      });
+
+      el.btnCenterBlock.addEventListener("click", () => {
+        const b = getActiveBlock();
+        b.x = 50;
+        b.y = 50;
+        if (b.layout !== "vertical-tategaki") b.align = "center";
+        syncUIFromState();
+        render();
+      });
+
+      // 鎖屏安全區參考線開關
+      el.btnSafeZone.addEventListener("click", () => {
+        state.showSafeZone = !state.showSafeZone;
+        el.btnSafeZone.classList.toggle("active", state.showSafeZone);
+        render();
+      });
+
+      // 靈感範例循環切換
+      el.btnSampleCycle.addEventListener("click", () => {
+        sampleIndex = (sampleIndex + 1) % SAMPLE_PRESETS.length;
+        const preset = SAMPLE_PRESETS[sampleIndex];
+        state.bgColor = preset.bgColor;
+        state.texture = preset.texture;
+        state.grainIntensity = preset.grainIntensity;
+        state.blocks = JSON.parse(JSON.stringify(preset.blocks));
+        state.activeBlockId = state.blocks[0].id;
+        syncUIFromState();
+        render();
+        showToast(`已切換：${preset.name}`);
+      });
+
+      // 匯出原尺寸無損 PNG
+      el.btnExport.addEventListener("click", () => {
+        render(true); // 繪製純淨無輔助線版本
+        canvas.toBlob(blob => {
+          render(false); // 恢復預覽狀態
+          if (!blob) return;
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          const safeDevice = state.deviceName.replace(/[^a-zA-Z0-9\u4e00-\u9fa5_-]/g, "");
+          a.href = url;
+          a.download = `TypoWall_${safeDevice}_${state.width}x${state.height}.png`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+          showToast(`已匯出 ${state.width} × ${state.height} 原尺寸桌布`);
+        }, "image/png");
+      });
+
+      // 手機版抽屜收合與分頁切換（手機預設不展開）
+      function setMobileDrawerExpanded(expanded) {
+        el.inspectorDrawer.classList.toggle("expanded", expanded);
+        el.btnToggleDrawer.textContent = expanded ? "收合 ▼" : "展開設定 ▲";
+        if (!expanded) {
+          el.mobileTabStrip.querySelectorAll(".m-tab").forEach(t => t.classList.remove("active"));
+        }
+      }
+
+      el.btnToggleDrawer.addEventListener("click", () => {
+        const isExp = el.inspectorDrawer.classList.contains("expanded");
+        setMobileDrawerExpanded(!isExp);
+      });
+
+      el.mobileTabStrip.addEventListener("click", e => {
+        const tab = e.target.closest(".m-tab");
+        if (!tab) return;
+        const targetId = tab.dataset.target;
+        const isAlreadyActive = tab.classList.contains("active") && el.inspectorDrawer.classList.contains("expanded");
+
+        if (isAlreadyActive) {
+          setMobileDrawerExpanded(false);
+          return;
+        }
+
+        el.mobileTabStrip.querySelectorAll(".m-tab").forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        setMobileDrawerExpanded(true);
+
+        const targetSec = document.getElementById(targetId);
+        if (targetSec) {
+          targetSec.open = true;
+          targetSec.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+
+      // 初始化
+      syncUIFromState();
+      render();
+      document.fonts.ready.then(() => render());
+    })();
+  </script>
+</body>
+</html>
